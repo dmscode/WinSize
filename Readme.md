@@ -6,7 +6,7 @@
 所有操作都发生在"按下 Alt 之后"的那几秒：字母摆窗口、数字存书签、`P` 置顶、`G` 辅助线。
 它也能被脚本或 AI 指挥，一句话摆好一整套桌面。
 
-<img src="images/20-速查表.png" width="620" alt="WinSize 6.0 速查表：九个布局键、窗口工具、程序快捷键">
+<img src="images/13-速查表.png" width="620" alt="WinSize 6.0 速查表：九个布局键、窗口工具、程序快捷键">
 
 > 完整的使用说明在 **[帮助站](https://dmscode.github.io/WinSize/)**，
 > 那个站点就是这份仓库里的 `help/` 渲染出来的。
@@ -45,6 +45,7 @@ WinSize 是付费软件，在这里获取：
 | 布局规则、多显示器 | [03 布局方案](https://dmscode.github.io/WinSize/help/#/03-布局方案) |
 | 改键位、改配置 | [05 按键绑定](https://dmscode.github.io/WinSize/help/#/05-按键绑定)、[15 配置文件](https://dmscode.github.io/WinSize/help/#/15-配置文件) |
 | 让脚本或 AI 调用 | [16 第三方调用](https://dmscode.github.io/WinSize/help/#/16-第三方调用) |
+| 这版改了什么 | [更新日志 / Releases](https://github.com/dmscode/WinSize/releases) |
 
 ## 关于升级
 
@@ -63,7 +64,7 @@ WinSize 是付费软件，在这里获取：
 ```
 ├─ index.html      官网首页（GitHub Pages 的入口）
 ├─ help/           使用帮助，Markdown 原文件
-├─ images/         功能说明图（21 张）
+├─ images/         功能说明图（14 张）
 ├─ videos/         宣传片（横版 + 竖版）
 ├─ assets/         首页样式、docsify 运行时
 └─ version.txt     版本号，程序据此判断有没有新版
