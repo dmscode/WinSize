@@ -221,6 +221,8 @@ node <CLI> action --name=pin --hwnd=131072 --param=on --commit
 
 # 排除 / 恢复
 node <CLI> action --name=exclude --hwnd=131072 --param=on --commit
+# 按规则排除（窗口还没开也行，规则写法与 [Exclusions] 一致）
+node <CLI> action --name=exclude --rule="chrome.exe|Chrome_WidgetWin_1" --param=on --commit
 
 # 重启 / 退出：必须先预演看一眼，再加 --commit
 node <CLI> action --name=reboot              # 预演：会换 token、会断连接
@@ -236,7 +238,8 @@ node <CLI> action --name=reboot --commit
 - 有专用接口的动作（`layout` / `applyrect` / `reload`）**不在这里做**，会回 `not-exposed`
   并告诉你该走哪；`help` / `settings` / `version` 一律不给外部调（会抢用户屏幕或卡住程序）。
 - 排除是"整条规则"级的：规则只有 `进程|类` 两段，**不能只排除同一个程序里的某一个窗口**。
-  被拒时照 `error.format` 说的做，别自己拼规则。
+  被拒时照 `error.format` 说的做，别自己拼规则。`--rule` 和 `--hwnd` 只能给一个：给窗口是
+  让程序按"进程路径|窗口类"推导，给规则是不依赖窗口存在（窗口还没开也能排掉）。
 
 ### 3.5.1 窗口切换（`wswitch` / `wswitchRev`）
 
