@@ -5,6 +5,10 @@ description: 看清并调整 Windows 上的窗口布局。当用户说"把窗口
 
 # WinSize：窗口布局
 
+> **还没装这个技能？** 不需要安装包：把本文件（`SKILL.md`）放进你所用客户端的技能目录，
+> 例如 `~/.claude/skills/winsize/SKILL.md`；或者直接把全文贴进对话，本文件就是全部说明。
+> 来源：https://github.com/dmscode/WinSize/tree/master/skills/winsize
+
 ## 0. 这个 skill 能做什么
 
 | 你想做的事 | 可以直接这样说 | 对应命令 |
@@ -17,7 +21,7 @@ description: 看清并调整 Windows 上的窗口布局。当用户说"把窗口
 | 撤销刚才的摆放 | "撤销" / "放回去" | `restore` |
 | 改完配置让它生效 | "配置我改好了，重载一下" | `reload` |
 | 置顶 / 取消置顶 | "把 Chrome 置顶" / "取消置顶" | `action --name=pin --hwnd=… --param=on` |
-| 排除 / 取消排除某个窗口 | "以后别动这个窗口" / "恢复它" | `action --name=exclude --hwnd=… --param=on` |
+| 排除 / 取消排除一类窗口 | "以后别动这类窗口" / "恢复它" | `action --name=exclude --rule="chrome.exe|Chrome_WidgetWin_1" --param=on` |
 | 重启或退出程序 | "重启一下 WinSize" / "把 WinSize 关了吧" | `action --name=reboot` / `action --name=quit`（都要 `--commit`） |
 | 看程序现在支持哪些动作 | "你能让 WinSize 做什么" | `actions` |
 
@@ -25,9 +29,9 @@ description: 看清并调整 Windows 上的窗口布局。当用户说"把窗口
 
 | 能力 | 目前只能靠用户 |
 | --- | --- |
-| 绑定窗口 / 唤回 | 按 `1`~`9`、`0` |
+| 绑定窗口 / 召回 | 按 `1`~`9`（两套键，设置页切换） |
 | 辅助线、悬停激活 | 按 `G` / `T` |
-| 隐藏标题栏、右上角置顶 | `LAlt + 右键` 点窗口顶部 |
+| 隐藏标题栏、右上角置顶 | 按住左侧 Alt + 右键点窗口顶部 |
 | 改配置项（字号、开关、排除表…） | 打开设置页 |
 | 截图 / 看窗口内容 | —— |
 
@@ -61,7 +65,7 @@ description: 看清并调整 Windows 上的窗口布局。当用户说"把窗口
 - 只能摆可见、非最小化的普通窗口；管理员权限窗口可能"完全没动"（`verdict=blocked`），这不是失败重试能解决的。
 - 默认只预演。看到 `verdict` 正常再加 `--commit`，别一上来就落地。
 - 一次最多 50 条；更多要分批。
-- `hwnd=0` 表示"当前前台窗口"，用户说"这个窗口"时通常就是它。
+- `hwnd` 必须来自 `windows` 命令的真实句柄；**不接受 `0` 或"前台窗口"这种写法**，会直接报 `bad-request`。
 
 ---
 
@@ -92,7 +96,8 @@ WinSize 运行后会在**程序目录**生成 `runtime.json`（里面有端口�
 - 用户桌面 / 下载里解压出来的文件夹
 - 已在别处打开的终端窗口的工作目录
 
-**怎么确认目录对不对**：该目录下应同时有 `WinSize.exe`、`Config.ini`、`runtime.json`、`cli\`。
+**怎么确认目录对不对**：发布版目录下应同时有 `WinSize.exe`、`Config.ini`、`runtime.json`、`cli\`；
+开发态源码目录则是 `src\AutoHotkey64.exe`、`src\runtime.json`、`tools\winsize.mjs`（CLI 会自己往上找 `src/runtime.json`）。
 
 `runtime.json` 不存在 = 程序没运行（或那个目录不可写）。**不要自己去找端口**，也不要让用户去开
 设置页——服务是随程序启动就在监听的。
@@ -108,8 +113,9 @@ node "<WinSize目录>\cli\winsize.mjs" status
 - 其他报错 → 把原文给用户看，别自己修。
 
 > **路径必须加引号**：`C:\Program Files\...` 这种带空格的路径，不加引号会被拆成两个参数。
-> 下文一律用 `<CLI>` 代指这个完整路径，例如
-> `<CLI>` = `"C:\Program Files\WinSize\cli\winsize.mjs"`。
+> `<WinSize目录>` 指程序目录本身（如 `C:\Program Files\WinSize`，不带引号）；
+> 下文一律用 `<CLI>` 代指带引号的完整脚本路径，例如
+> `<CLI>` = `"C:\Program Files\WinSize\cli\winsize.mjs"`，`<WinSize目录>` = `C:\Program Files\WinSize`。
 
 ---
 
@@ -219,13 +225,13 @@ node <CLI> actions
 node <CLI> action --name=pin --hwnd=131072 --param=on
 node <CLI> action --name=pin --hwnd=131072 --param=on --commit
 
-# 排除 / 恢复
-node <CLI> action --name=exclude --hwnd=131072 --param=on --commit
+# 排除 / 恢复（只能按规则，不能按窗口）
+node <CLI> action --name=exclude --rule="chrome.exe|Chrome_WidgetWin_1" --param=on --commit
 # 按规则排除（窗口还没开也行，规则写法与 [Exclusions] 一致）
 node <CLI> action --name=exclude --rule="chrome.exe|Chrome_WidgetWin_1" --param=on --commit
 
 # 重启 / 退出：必须先预演看一眼，再加 --commit
-node <CLI> action --name=reboot              # 预演：会换 token、会断连接
+node <CLI> action --name=reboot              # 预演：会断连接、重启服务
 node <CLI> action --name=reboot --commit
 ```
 
@@ -238,20 +244,24 @@ node <CLI> action --name=reboot --commit
 - 有专用接口的动作（`layout` / `applyrect` / `reload`）**不在这里做**，会回 `not-exposed`
   并告诉你该走哪；`help` / `settings` / `version` 一律不给外部调（会抢用户屏幕或卡住程序）。
 - 排除是"整条规则"级的：规则只有 `进程|类` 两段，**不能只排除同一个程序里的某一个窗口**。
-  被拒时照 `error.format` 说的做，别自己拼规则。`--rule` 和 `--hwnd` 只能给一个：给窗口是
-  让程序按"进程路径|窗口类"推导，给规则是不依赖窗口存在（窗口还没开也能排掉）。
+  `action --name=exclude` **只收 `--rule`**，不收 `--hwnd`；要给一个窗口让程序推导规则，
+  用 §3.6 的 `/api/exclusions`（CLI 的 `exclude --hwnd=…`），两者别混。
 
 ### 3.5.1 窗口切换（`wswitch` / `wswitchRev`）
 
 `action` 里还有两个"切窗口"的动作，和置顶、排除同一个入口，但**不需要 hwnd，也不需要 commit**：
 
 ```bash
-node tools/winsize.mjs action --name=wswitch     # 切到下一个窗口（立即生效）
-node tools/winsize.mjs action --name=wswitchRev  # 反向切回上一个
+node <CLI> action --name=wswitch     # 切到下一个窗口（立即生效）
+node <CLI> action --name=wswitchRev  # 反向切回上一个
 ```
 
-它们标着 `instant`，响应里 `committed:true`、没有 `preview`。默认只切"同程序 + 同窗口类"的窗口，
-切换方式为「轮转」；用户自己按的是 `Alt+反引号` 与 `Shift+Alt+反引号`。想改行为用 `Config.ini` 的 `[Plugins.WindowSwitch]`，或者让用户去设置页「插件 → 窗口切换」改，别自己拼键值；插件被停用时这两个动作会一起消失。
+它们标着 `instant`，响应里 `committed:true`；也会带 `preview` 字段，但内容是一句说明
+（`{"note":"这个动作没有可预演的状态"}`），不是空字段。默认只切"同程序 + 同窗口类"的窗口，
+切换方式为「轮转」；用户自己按的是 `左侧 Alt+反引号` 与 `左侧 Shift+左侧 Alt+反引号`。
+想改行为让用户去设置页「绑定 → 同程序窗口切换」改，别自己拼键值；配置里的 `[Plugins.WindowSwitch]`
+只有第一次在设置页保存过这个功能的参数后才会出现（键名 `Chord` / `ChordReverse` / `Match` / `Mode` / `CooldownMs`）。
+这个功能被关掉时这两个动作会一起消失。
 
 ### 3.6 `exclusions` —— 查看和增删排除规则
 
@@ -428,7 +438,7 @@ x|y|宽|高[|显示器]
 | `unknown-action` | 没有这个动作名 | 跑一次 `actions` 看现有名字，`options` 也列了全部 |
 | `needs-hwnd` | 这个动作要指定窗口 | 先 `windows` 拿 `hwnd` 再调 |
 | `action-failed` | 动作执行时出错（窗口刚好关了等） | 重新查窗口再试一次；仍失败就如实报错 |
-| `forbidden` | token 或 Origin 不对 | 确认读的是**当前**的 `runtime.json`（程序重启后 token 会变） |
+| `forbidden` | token 或 Origin 不对 | 确认读的是**当前**的 `runtime.json`；同一天同一版本重启，端口与 token 都不变，跨天或升级才换 |
 | `write-failed` / `registry-failed` | 写配置 / 改注册表失败 | 环境问题（只读目录、被安全软件拦），报给用户 |
 | `internal` | 服务端内部缺陷（例如配置分组没有写入/校验分支） | **改参数没用**，把日志发给作者 |
 
@@ -477,7 +487,8 @@ status → windows（找 hwnd）→ layouts（看有没有现成方案）
 4. **不要假装成功**。`verdict` 不是 `ok` 就如实说，把 `actual` 报给用户。
 5. **不要在用户没要求时乱动窗口**。这个 skill 是"用户让你摆才摆"，不是"看到窗口就想整理"。
 6. **不要一次 apply 超过 50 条**，会被拒绝（`too-many`）。
-7. **`reboot` / `quit` 必须先预演、先问用户**。它们会断连接、换 token，退出还会删 `runtime.json`。
+7. **`reboot` / `quit` 必须先预演、先问用户**。它们会断连接、重启服务，退出还会删 `runtime.json`。
+   同一版本同一天内重启，端口与 token 不变；跨天或升级后要重读 `runtime.json`。
    用户没说要重启或退出，就不要调——这不是"顺手清理一下"的操作。
 
 ---
@@ -506,6 +517,16 @@ Invoke-RestMethod "http://127.0.0.1:$($rt.port)/api/windows" -Headers $h
 | `/api/actions` | GET | 动作自省（哪些能调、要不要窗口、参数可选值） |
 | `/api/action` | POST | 执行动作（form: `name` `hwnd` `param` `commit`，默认预演） |
 | `/api/exclusions` | GET / POST / DELETE | 排除表：列表带命中数，增删单条（默认预演） |
+| `/api/config` | GET / POST | 读写配置（设置页专用，别随意改） |
+| `/api/config/check` | POST | 体检配置，返回问题清单 |
+| `/api/monitors` | GET | 显示器与工作区 |
+| `/api/preview` | POST | 只计算不落地（预览一条布局） |
+| `/api/plugins` | GET | 功能清单与状态 |
+| `/api/autostart` | GET / POST | 开机自启 |
+| `/api/update` | GET / POST | 版本检查记录 |
+| `/api/bye` | POST | 让设置页退出（关闭服务） |
+
+上表是常用路径；完整路由见 `src/settings/settings-api.ahk` 的 `_Route`。
 
 `target` 有两种写法：`layout:LeftTop` 或 `rect:0|0|50sw|100sh`。
 `action` 的 `param` 对置顶/排除是 `on` / `off` / `toggle`；`commit=1` 才落地。
