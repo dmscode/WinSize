@@ -1,2 +1,2 @@
-version=6.6.0
-date=2026-12-07
+version=6.7.0
+date=2026-12-12
